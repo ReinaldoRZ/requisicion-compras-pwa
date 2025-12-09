@@ -1,0 +1,501 @@
+﻿<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Requisicion de Compra</title> 
+    <link rel="manifest" href="manifest.json">
+    <link rel="apple-touch-icon" href="icon.png">
+    <style>
+        body {
+            font-family: Roboto, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background-color: #f0f4f7;
+            color: #333;
+        }
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+            background-color: #fff;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #075E54;
+            text-align: center;
+            margin-bottom: 25px;
+            font-size: 1.5em;
+        }
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: bold;
+        }
+        input[type="text"],
+        input[type="date"],
+        textarea {
+            width: 100%;
+            padding: 10px;
+            margin-bottom: 20px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            box-sizing: border-box; 
+            font-size: 1em;
+        }
+        textarea {
+            resize: vertical;
+            min-height: 100px;
+        }
+        .btn-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 10px;
+        }
+        .whatsapp-btn, .clear-btn, .history-btn {
+            padding: 15px 20px;
+            border: none;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 1.1em;
+            font-weight: bold;
+            flex-grow: 1;
+            transition: background-color 0.3s;
+        }
+        .whatsapp-btn {
+            background-color: #25D366;
+            color: white;
+            flex-grow: 2;
+        }
+        .whatsapp-btn:active { background-color: #128C7E; }
+
+        .clear-btn {
+            background-color: #ff9800;
+            color: white;
+            flex-grow: 1; 
+        }
+        .clear-btn:active { background-color: #e68900; }
+
+        .history-section {
+            margin-top: 30px;
+            padding-top: 20px;
+            border-top: 1px solid #ccc;
+        }
+        .history-list {
+            max-height: 300px; 
+            overflow-y: auto;
+            border: 1px solid #ddd;
+            padding: 0 10px; 
+            list-style: none;
+        }
+        .history-item {
+            margin: 0;
+            padding: 10px 0;
+            border-bottom: 1px dashed #eee;
+            font-size: 0.9em;
+            cursor: pointer; 
+        }
+        .history-item:last-child {
+            border-bottom: none;
+        }
+        .history-item strong {
+            color: #075E54;
+            display: block;
+        }
+        .history-details {
+            display:none; 
+            padding: 10px;
+            background-color: #f9f9f9;
+            border-radius: 4px;
+            margin-top: 5px;
+            white-space: pre-wrap;
+            font-size: 0.9em;
+            line-height: 1.4;
+        }
+        .history-details p {
+            margin: 3px 0;
+        }
+        .history-btn {
+            background-color: #f44336;
+            color: white;
+        }
+        .history-btn:active { background-color: #d32f2f; }
+        .log-list {
+            font-size: 0.8em;
+            color: #777;
+            list-style: none;
+            padding: 0;
+            margin-top: 10px;
+        }
+    </style>
+</head>
+<body onload="cargarDatos()">
+
+<div class="container">
+    <h1>Requisición de Compra</h1>
+    
+    <form id="warehouseForm" oninput="guardarFormulario()">
+        
+        <label for="obra">🚧 Obra (Nº Orden Compra - Título):</label>
+        <input type="text" id="obra" required placeholder="Ej: 12345 - Ampliación de Oficinas">
+        
+        <label for="cliente">🏭 Cliente:</label>
+        <input type="text" id="cliente" required placeholder="Ej: Construcciones del Sur C.A.">
+        
+        <label for="solicitante">👷 Solicitante:</label>
+        <input type="text" id="solicitante" required placeholder="Ej: Juan Pérez">
+        
+        <label for="solicitud">📋 Solicitud (Cantidad y Descripción por línea):</label>
+        <textarea id="solicitud" required placeholder="Ejemplo:
+20 Tubería PVC de 1/2 pulgada
+5 Saco de cemento Portland"></textarea>
+        
+        <label for="tipoCompra">🗃️ Tipo de compra:</label>
+        <textarea id="tipoCompra" required placeholder="Ejemplo:
+Departamental
+Urgente - Mantenimiento"></textarea>
+
+        <label for="proveedorSugerido">💡 Proveedor sugerido:</label>
+        <textarea id="proveedorSugerido" placeholder="Ejemplo:
+Ferremateriales C.A. - Contacto: 0412-1234567"></textarea>
+        <label for="fecha">📆 Requerido en obra para el día (Se selecciona la fecha):</label>
+        <input type="date" id="fecha" required>
+        
+        <label for="notas">📃 Notas adicionales (Se añadirán con numeración 1. Nota):</label>
+        <textarea id="notas" placeholder="Ejemplo:
+Material urgente
+Confirmar stock antes de enviar"></textarea>
+        
+        <div class="btn-group">
+            <button type="button" onclick="enviarPorWhatsApp()" class="whatsapp-btn">
+                Enviar por WhatsApp
+            </button>
+            <button type="button" onclick="limpiarFormulario(true)" class="clear-btn">
+                Limpiar Formulario
+            </button>
+        </div>
+    </form>
+    
+    <div class="history-section">
+        <h2>Historial de Compras</h2>
+        <ul id="historyList" class="history-list">
+            <li>No hay requisiciones guardadas.</li>
+        </ul>
+        <button type="button" onclick="borrarHistorialConConfirmacion()" class="history-btn">
+            Borrar Historial
+        </button>
+
+        <h3 style="font-size: 1em;">Bitácora de Borrado</h3>
+        <ul id="logList" class="log-list">
+              <li>No hay registros de borrado.</li>
+        </ul>
+    </div>
+</div>
+
+<script>
+    const STORAGE_KEY_HISTORY = 'warehouse_history';
+    const STORAGE_KEY_LOG = 'warehouse_log';
+    const STORAGE_KEY_FORM = 'warehouse_form_data';
+
+    // Función para obtener la fecha y hora actual
+    function getTimestamp() {
+        const now = new Date();
+        const date = now.toLocaleDateString('es-ES', { day: '2-digit', month: '2-digit', year: 'numeric' });
+        const time = now.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        return `${date} ${time}`;
+    }
+
+    // ***************************************************************
+    // PERSISTENCIA DEL FORMULARIO Y HISTORIAL
+    // ***************************************************************
+    
+    // Función principal que carga todos los datos al iniciar la página
+    function cargarDatos() {
+        cargarHistorial();
+        cargarFormulario(); 
+    }
+
+    // Guarda los datos del formulario en localStorage
+    function guardarFormulario() {
+        const formData = {
+            obra: document.getElementById('obra').value,
+            cliente: document.getElementById('cliente').value,
+            solicitante: document.getElementById('solicitante').value,
+            solicitud: document.getElementById('solicitud').value,
+            // Nuevos campos
+            tipoCompra: document.getElementById('tipoCompra').value,
+            proveedorSugerido: document.getElementById('proveedorSugerido').value,
+            // Fin Nuevos campos
+            fecha: document.getElementById('fecha').value,
+            notas: document.getElementById('notas').value,
+        };
+        localStorage.setItem(STORAGE_KEY_FORM, JSON.stringify(formData));
+    }
+
+    // Carga los datos del formulario desde localStorage
+    function cargarFormulario() {
+        const storedData = localStorage.getItem(STORAGE_KEY_FORM);
+        if (storedData) {
+            const formData = JSON.parse(storedData);
+            document.getElementById('obra').value = formData.obra || '';
+            document.getElementById('cliente').value = formData.cliente || '';
+            document.getElementById('solicitante').value = formData.solicitante || '';
+            document.getElementById('solicitud').value = formData.solicitud || '';
+            // Nuevos campos
+            document.getElementById('tipoCompra').value = formData.tipoCompra || '';
+            document.getElementById('proveedorSugerido').value = formData.proveedorSugerido || '';
+            // Fin Nuevos campos
+            document.getElementById('fecha').value = formData.fecha || '';
+            document.getElementById('notas').value = formData.notas || '';
+        }
+    }
+
+    // Guarda el pedido COMPLETO en el localStorage
+    function guardarPedidoEnHistorial(data) {
+        const history = JSON.parse(localStorage.getItem(STORAGE_KEY_HISTORY) || '[]');
+        
+        const newEntry = {
+            time: getTimestamp(),
+            // Guarda todos los campos del formulario
+            obra: data.obra,
+            cliente: data.cliente,
+            solicitante: data.solicitante,
+            solicitud: data.solicitud,
+            // Nuevos campos
+            tipoCompra: data.tipoCompra,
+            proveedorSugerido: data.proveedorSugerido,
+            // Fin Nuevos campos
+            fecha: data.fecha,
+            notas: data.notas
+        };
+        
+        history.unshift(newEntry); // Añade al inicio
+        localStorage.setItem(STORAGE_KEY_HISTORY, JSON.stringify(history));
+        cargarHistorial(); // Refresca la lista en pantalla
+    }
+
+    // Carga y muestra el historial de pedidos y la bitácora
+    function cargarHistorial() {
+        const history = JSON.parse(localStorage.getItem(STORAGE_KEY_HISTORY) || '[]');
+        const log = JSON.parse(localStorage.getItem(STORAGE_KEY_LOG) || '[]');
+        const historyList = document.getElementById('historyList');
+        const logList = document.getElementById('logList');
+
+        // Renderiza el historial de pedidos
+        historyList.innerHTML = '';
+        if (history.length === 0) {
+            historyList.innerHTML = '<li>No hay requisiciones guardadas.</li>';
+        } else {
+            history.forEach((entry, index) => {
+                const li = document.createElement('li');
+                li.className = 'history-item';
+                
+                // Formato de solicitud para visualización
+                const formattedSolicitud = entry.solicitud.split('\n')
+                    .map(item => item.trim())
+                    .filter(item => item.length > 0)
+                    .map(item => `- ${item}`)
+                    .join('\n');
+                
+                // Generar contenido completo y colapsable
+                const content = `
+                    <div onclick="toggleDetails(${index})" style="cursor: pointer;">
+                        <strong>Requisición #${history.length - index} | Obra: ${entry.obra}</strong>
+                        <small>Solicitante: ${entry.solicitante} (${entry.time})</small>
+                    </div>
+                    <div id="details-${index}" class="history-details">
+                        <p><strong>Cliente:</strong> ${entry.cliente}</p>
+                        <p><strong>Requerido para:</strong> ${entry.fecha}</p>
+                        <p><strong>Solicitud:</strong><br>${formattedSolicitud}</p>
+                        ${entry.tipoCompra ? `<p><strong>Tipo de Compra:</strong><br>${entry.tipoCompra}</p>` : ''}
+                        ${entry.proveedorSugerido ? `<p><strong>Proveedor Sugerido:</strong><br>${entry.proveedorSugerido}</p>` : ''}
+                        ${entry.notas ? `<p><strong>Notas:</strong><br>${entry.notas}</p>` : ''}
+                    </div>
+                `;
+                
+                li.innerHTML = content;
+                historyList.appendChild(li);
+            });
+        }
+
+        // Renderiza la bitácora
+        logList.innerHTML = '';
+        if (log.length === 0) {
+            logList.innerHTML = '<li>No hay registros de borrado.</li>';
+        } else {
+            log.forEach(entry => {
+                const li = document.createElement('li');
+                li.innerHTML = `[${entry.time}] ${entry.message}`;
+                logList.appendChild(li);
+            });
+        }
+    }
+    
+    // Función para expandir/colapsar los detalles del historial
+    function toggleDetails(index) {
+        const details = document.getElementById(`details-${index}`);
+        if (details.style.display === "none" || details.style.display === "") {
+            details.style.display = "block";
+        } else {
+            details.style.display = "none";
+        }
+    }
+
+
+    // Registra un evento en la bitácora
+    function registrarBitacora(message) {
+        const log = JSON.parse(localStorage.getItem(STORAGE_KEY_LOG) || '[]');
+        const newEntry = {
+            time: getTimestamp(),
+            message: message
+        };
+        log.unshift(newEntry);
+        localStorage.setItem(STORAGE_KEY_LOG, JSON.stringify(log));
+    }
+
+    // ***************************************************************
+    // FUNCIÓN DE BORRADO DE HISTORIAL
+    // ***************************************************************
+    function borrarHistorialConConfirmacion() {
+        const confirmation = confirm("¿Está seguro que desea borrar todo el historial de requisiciones? La Bitácora se conservará.");
+        
+        if (confirmation) {
+            // 1. Eliminar SOLAMENTE el historial de pedidos
+            localStorage.removeItem(STORAGE_KEY_HISTORY);
+            
+            // 2. Registrar la acción en la Bitácora (IMPORTANTE: la bitácora NO se elimina)
+            registrarBitacora("Historial de requisiciones borrado por el usuario.");
+            
+            // 3. Recargar la visualización para mostrar el historial vacío y la bitácora actualizada
+            cargarHistorial();
+            
+            // 4. Informar al usuario
+            alert("El historial de requisiciones ha sido borrado. La bitácora ha guardado este registro.");
+        }
+    }
+
+    // Limpia el formulario y opcionalmente el localStorage (si clearLocalStorage es true)
+    function limpiarFormulario(clearLocalStorage = false) {
+        document.getElementById('warehouseForm').reset();
+        
+        if (clearLocalStorage) {
+            localStorage.removeItem(STORAGE_KEY_FORM);
+            document.getElementById('obra').focus();
+        }
+    }
+
+    // ***************************************************************
+    // FUNCIÓN DE ENVÍO
+    // ***************************************************************
+
+    function enviarPorWhatsApp() {
+        // Recolección de datos
+        const obra = document.getElementById('obra').value;
+        const cliente = document.getElementById('cliente').value;
+        const solicitante = document.getElementById('solicitante').value;
+        const solicitud = document.getElementById('solicitud').value.trim();
+        // Nuevos campos
+        const tipoCompra = document.getElementById('tipoCompra').value.trim();
+        const proveedorSugerido = document.getElementById('proveedorSugerido').value.trim();
+        // Fin Nuevos campos
+        const fechaInput = document.getElementById('fecha').value; 
+        const notas = document.getElementById('notas').value.trim();
+
+        if (!obra || !cliente || !solicitante || !solicitud || !fechaInput || !tipoCompra) {
+             // Tipo de Compra se deja como obligatorio
+            alert("Por favor, rellene todos los campos obligatorios (Obra, Cliente, Solicitante, Solicitud, Tipo de compra y Fecha).");
+            return;
+        }
+
+        // Datos completos a guardar en el historial (antes de formatear para WhatsApp)
+        const rawDataForHistory = {
+            obra: obra,
+            cliente: cliente,
+            solicitante: solicitante,
+            solicitud: solicitud,
+            // Nuevos campos
+            tipoCompra: tipoCompra,
+            proveedorSugerido: proveedorSugerido,
+            // Fin Nuevos campos
+            fecha: fechaInput, 
+            notas: notas
+        };
+
+        // 1. Formatear Fecha para WhatsApp
+        let fechaFormateada = '';
+        if (fechaInput) {
+            const dateObj = new Date(fechaInput + 'T00:00:00'); 
+            const diaSemana = dateObj.toLocaleDateString('es-ES', { weekday: 'long' });
+            const fecha = dateObj.toLocaleDateString('es-ES', { day: '2-digit', month: '2-digit', year: 'numeric' });
+            const diaSemanaCapitalizado = diaSemana.charAt(0).toUpperCase() + diaSemana.slice(1);
+            fechaFormateada = `${diaSemanaCapitalizado} ${fecha}`;
+        }
+        
+        // 2. Formatear Solicitud para WhatsApp
+        const solicitudFormateada = solicitud.split('\n')
+            .map(item => item.trim())
+            .filter(item => item.length > 0)
+            .map(item => `- ${item}`)
+            .join('\n');
+
+        // 3. Formatear Tipo de Compra para WhatsApp
+        const tipoCompraFormateada = tipoCompra.split('\n')
+            .map(item => item.trim())
+            .filter(item => item.length > 0)
+            .map(item => `- ${item}`)
+            .join('\n');
+
+        // 4. Formatear Proveedor Sugerido para WhatsApp (solo si existe)
+        let proveedorSugeridoFormateado = '';
+        if (proveedorSugerido) {
+             proveedorSugeridoFormateado = proveedorSugerido.split('\n')
+                .map(item => item.trim())
+                .filter(item => item.length > 0)
+                .map(item => `- ${item}`)
+                .join('\n');
+        }
+
+        // 5. Formatear Notas Adicionales para WhatsApp
+        let notasFormateadas = '';
+        if (notas) {
+             const notasArray = notas.split('\n').filter(n => n.trim() !== '');
+             notasFormateadas = notasArray.map((nota, index) => `${index + 1}. ${nota.trim()}`).join('\n');
+        }
+
+        // 6. Construir el mensaje final de WhatsApp (con todos los campos nuevos)
+        const mensaje = 
+`*REQUISICIÓN DE COMPRA*
+
+🚧 *Obra*: ${obra}
+
+🏭 *Cliente*: ${cliente}
+
+👷 *Solicitante*: ${solicitante}
+
+📋 *Solicitud*: 
+${solicitudFormateada}
+
+🗃️ *Tipo de compra*: 
+${tipoCompraFormateada}
+
+${proveedorSugerido ? '💡 *Proveedor sugerido*:\n' + proveedorSugeridoFormateado : ''}
+
+📆 *Requerido en obra para el día*:
+- ${fechaFormateada}
+${notas ? '\n📃 *Notas adicionales*\n' + notasFormateadas : ''}`; 
+
+        // 7. Guardar el pedido completo en el historial
+        guardarPedidoEnHistorial(rawDataForHistory);
+        
+        // 8. Limpiar el formulario y borrar los datos guardados, ya que el pedido fue exitoso
+        limpiarFormulario(true);
+
+        // 9. Abrir WhatsApp (Usando wa.me para compatibilidad universal)
+        const whatsappURL = 'https://wa.me/?text=' + encodeURIComponent(mensaje);
+        window.location.href = whatsappURL;
+    }
+</script>
+
+</body>
+</html>
